@@ -343,5 +343,10 @@
           "description": "<ul><li>Fix - Resolved a rounding error where the order total in Avarda could differ by a few cents from WooCommerce's when a product's per-unit price including tax could not be represented exactly, which at higher quantities could also block the checkout with \"The order could not be verified\".</li></ul>",
           "requires": "5.6.0",
           "tested": "7.1.3"
+     },
+     "1.17.13": {
+          "description": "<ul><li>Tweak - Requests to Avarda now include a User-Agent with the WordPress, WooCommerce, plugin and PHP versions.</li><li>Fix - Resolved an issue where a paid order could lose its Avarda purchase ID if the customer returned to the checkout later, which blocked activation with \"Missing Avarda purchase id\".</li><li>Fix - The Avarda session is no longer treated as expired while the customer is completing the payment with an external payment provider, which could leave an order paid in Avarda but cancelled in WooCommerce. The grace period can be changed with the aco_external_payment_expiry_grace filter.</li><li>Fix - Order lines with a quantity above 1 are now sent to Avarda with their real quantity instead of quantity 1 and \"N x\" in the description. A line whose price cannot be split evenly per unit is sent as up to three rows, so the totals still match WooCommerce to the cent.</li><li>Fix - Auth tokens are now stored per Avarda client ID, resolving \"901 partner token lacks permission\" errors when several Avarda credentials are used in the same currency through the aco_credentials filter.</li><li>Fix - Vipps, Apple Pay, Google Pay, card and other newer Avarda payment types now show the correct payment method name on the order instead of \"Avarda Avarda Checkout\". Unknown payment types use the title from the plugin settings.</li></ul>",
+          "requires": "5.6.0",
+          "tested": "7.1"
      }
 }
