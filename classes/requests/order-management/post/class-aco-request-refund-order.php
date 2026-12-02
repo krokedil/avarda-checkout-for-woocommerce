@@ -20,13 +20,13 @@ class ACO_Request_Refund_Order extends ACO_Request {
 	 * Makes the request.
 	 *
 	 * @param int    $order_id WC order id.
-	 * @param string $amount the refunded amount.
+	 * @param float  $amount the refunded amount.
 	 * @param string $reason the refund message.
 	 * @return array
 	 */
 	public function request( $order_id, $amount, $reason ) {
 		$order           = wc_get_order( $order_id );
-		$aco_purchase_id = $order->get_transaction_id();
+		$aco_purchase_id = aco_get_order_purchase_id( $order );
 
 		$request_url  = $this->base_url . '/api/partner/payments/' . $aco_purchase_id . '/refund';
 		$request_args = apply_filters( 'aco_refund_order_args', $this->get_request_args( $order_id, $amount, $reason ) );
@@ -46,7 +46,7 @@ class ACO_Request_Refund_Order extends ACO_Request {
 	 * Gets the request body.
 	 *
 	 * @param int    $order_id WC order id.
-	 * @param string $amount the refunded amount.
+	 * @param float  $amount the refunded amount.
 	 * @param string $reason the refund message.
 	 * @return array
 	 */
@@ -66,16 +66,17 @@ class ACO_Request_Refund_Order extends ACO_Request {
 	 * Gets the request args for the API call.
 	 *
 	 * @param int    $order_id WC order id.
-	 * @param string $amount the refunded amount.
+	 * @param float  $amount the refunded amount.
 	 * @param string $reason the refund message.
 	 * @return array
 	 */
 	public function get_request_args( $order_id, $amount, $reason ) {
 		return array(
-			'headers' => $this->get_headers(),
-			'method'  => 'POST',
-			'body'    => wp_json_encode( $this->get_body( $order_id, $amount, $reason ) ),
-			'timeout' => apply_filters( 'aco_set_timeout', 10 ),
+			'headers'    => $this->get_headers(),
+			'user-agent' => $this->get_user_agent(),
+			'method'     => 'POST',
+			'body'       => wp_json_encode( $this->get_body( $order_id, $amount, $reason ) ),
+			'timeout'    => apply_filters( 'aco_set_timeout', 10 ),
 		);
 	}
 }

@@ -1,6 +1,6 @@
 {
   "name": "avarda-checkout-for-woocommerce",
-  "version": "1.10.2",
+  "version": "1.17.13",
   "description": "Avarda Checkout for WooCOmmerce",
   "author": "Krokedil AB",
   "main": "gulpfile.js",

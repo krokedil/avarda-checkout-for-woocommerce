@@ -27,10 +27,7 @@ class ACO_Helper_Order {
 		$order_items = $order->get_items();
 		foreach ( $order_items as $order_item ) {
 			// Regular order item.
-			$formatted_order_item = $this->get_order_item( $order, $order_item );
-			if ( is_array( $formatted_order_item ) ) {
-				$formated_order_items[] = $formatted_order_item;
-			}
+			$formated_order_items = array_merge( $formated_order_items, $this->get_order_item_lines( $order, $order_item ) );
 			// Refunded order item (if Avardas refund endpoint has been used before the order was charged).
 			$formatted_refunded_order_item = $this->get_refunded_order_item( $order, $order_item );
 			if ( is_array( $formatted_refunded_order_item ) ) {
@@ -66,13 +63,48 @@ class ACO_Helper_Order {
 	}
 
 	/**
+	 * Gets the formatted rows for an order item. A line that can't be split evenly per item is sent as several rows.
+	 *
+	 * @param WC_Order $order WC order.
+	 * @param object   $order_item WooCommerce order item object.
+	 * @return array[] Formatted order item rows.
+	 */
+	public function get_order_item_lines( $order, $order_item ) {
+		$items = ACO_Helper_Item_Amount::get_items(
+			self::get_item_name( $order_item ),
+			$order_item->get_total() + $order_item->get_total_tax(),
+			$order_item->get_total_tax(),
+			$order_item->get_quantity()
+		);
+
+		$notes              = substr( self::get_reference( $order_item ), 0, 34 );
+		$tax_code           = self::get_product_tax_code( $order, $order_item );
+		$formatted_item_row = array();
+		foreach ( $items as $item ) {
+			$formatted_item_row[] = array(
+				'description' => $item['description'], // String.
+				'notes'       => $notes, // String.
+				'amount'      => $item['amount'], // Float.
+				'taxCode'     => $tax_code, // Float.
+				'taxAmount'   => $item['taxAmount'], // Float.
+				'quantity'    => $item['quantity'],
+			);
+		}
+
+		return $formatted_item_row;
+	}
+
+	/**
 	 * Gets formated order item.
+	 *
+	 * @deprecated 1.17.13 Use get_order_item_lines() instead.
 	 *
 	 * @param WC_Order $order WC order.
 	 * @param object   $order_item WooCommerce order item object.
 	 * @return array Formated order item.
 	 */
 	public function get_order_item( $order, $order_item ) {
+		_deprecated_function( __METHOD__, '1.17.13', 'ACO_Helper_Order::get_order_item_lines' );
 		if ( $order_item['variation_id'] ) {
 			$product = wc_get_product( $order_item['variation_id'] );
 		} else {
@@ -101,7 +133,7 @@ class ACO_Helper_Order {
 	 *
 	 * @param WC_Order $order WC order.
 	 * @param object   $order_item WooCommerce order item object.
-	 * @return array Formated order item.
+	 * @return array|false Formated order item, or false if nothing was refunded.
 	 */
 	public function get_refunded_order_item( $order, $order_item ) {
 
@@ -199,10 +231,13 @@ class ACO_Helper_Order {
 	 * @return array
 	 */
 	public static function process_order_item_shipping( $order, $order_item ) {
+		$total     = floatval( $order_item->get_total() );
+		$total_tax = floatval( $order_item->get_total_tax() );
+
 		$item = ACO_Helper_Item_Amount::get_item(
 			$order_item->get_name(),
-			$order_item->get_total() + $order_item->get_total_tax(),
-			$order_item->get_total_tax(),
+			$total + $total_tax,
+			$total_tax,
 			$order_item->get_quantity()
 		);
 
@@ -249,7 +284,7 @@ class ACO_Helper_Order {
 	 * @param WC_Order                                                       $order The WooCommerce order.
 	 *
 	 * @param WC_Order_Item_Product|WC_Order_Item_Shipping|WC_Order_Item_Fee $order_item The WooCommerce order item.
-	 * @return int
+	 * @return int|string
 	 */
 	public static function get_tax_rate( $order, $order_item ) {
 		// If we don't have any tax, return 0.
@@ -348,9 +383,9 @@ class ACO_Helper_Order {
 	/**
 	 * Process gift cards.
 	 *
-	 * @param string $order_id The WooCommerce order ID.
-	 * @param object $order The WooCommerce order.
-	 * @param array  $items The items about to be sent to Avarda.
+	 * @param int|string $order_id The WooCommerce order ID.
+	 * @param object     $order The WooCommerce order.
+	 * @param array      $items The items about to be sent to Avarda.
 	 * @return array
 	 */
 	public static function process_gift_cards( $order_id, $order, $items ) {

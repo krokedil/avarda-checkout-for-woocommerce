@@ -2,13 +2,13 @@
 Contributors: krokedil, niklashogefjord
 Tags: ecommerce, e-commerce, woocommerce, avarda
 Requires at least: 5.0
-Tested up to: 7.1.3
+Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 5.6.0
-WC tested up to: 11.2.1
+WC tested up to: 11.3.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
-Stable tag: 1.17.12
+Stable tag: 1.17.13
 
 Avarda Checkout for WooCommerce is a plugin that extends WooCommerce, allowing you to take payments via Avarda.
 
@@ -31,6 +31,14 @@ More information on how to get started can be found in the [plugin documentation
 
 
 == CHANGELOG ==
+= 2026.12.02        - version 1.17.13 =
+* Tweak             - Requests to Avarda now include a User-Agent with the WordPress, WooCommerce, plugin and PHP versions.
+* Fix               - Resolved an issue where a paid order could lose its Avarda purchase ID if the customer returned to the checkout later, which blocked activation with "Missing Avarda purchase id".
+* Fix               - The Avarda session is no longer treated as expired while the customer is completing the payment with an external payment provider, which could leave an order paid in Avarda but cancelled in WooCommerce. The grace period can be changed with the aco_external_payment_expiry_grace filter.
+* Fix               - Order lines with a quantity above 1 are now sent to Avarda with their real quantity instead of quantity 1 and "N x" in the description. A line whose price cannot be split evenly per unit is sent as up to three rows, so the totals still match WooCommerce to the cent.
+* Fix               - Auth tokens are now stored per Avarda client ID, resolving "901 partner token lacks permission" errors when several Avarda credentials are used in the same currency through the aco_credentials filter.
+* Fix               - Vipps, Apple Pay, Google Pay, card and other newer Avarda payment types now show the correct payment method name on the order instead of "Avarda Avarda Checkout". Unknown payment types use the title from the plugin settings.
+
 = 2026.10.20        - version 1.17.12 =
 * Fix               - Resolved a rounding error where the order total in Avarda could differ by a few cents from WooCommerce's when a product's per-unit price including tax could not be represented exactly, which at higher quantities could also block the checkout with "The order could not be verified".
 

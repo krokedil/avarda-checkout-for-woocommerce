@@ -22,7 +22,7 @@ class ACO_Request_Cancel_Order extends ACO_Request {
 	 */
 	public function request( $order_id ) {
 		$order           = wc_get_order( $order_id );
-		$aco_purchase_id = $order->get_transaction_id();
+		$aco_purchase_id = aco_get_order_purchase_id( $order );
 
 		$request_url  = $this->base_url . '/api/partner/payments/' . $aco_purchase_id . '/cancel';
 		$request_args = apply_filters( 'aco_cancel_order_args', $this->get_request_args() );
@@ -56,10 +56,11 @@ class ACO_Request_Cancel_Order extends ACO_Request {
 	 */
 	public function get_request_args() {
 		return array(
-			'headers' => $this->get_headers(),
-			'method'  => 'POST',
-			'body'    => wp_json_encode( $this->get_body() ),
-			'timeout' => apply_filters( 'aco_set_timeout', 10 ),
+			'headers'    => $this->get_headers(),
+			'user-agent' => $this->get_user_agent(),
+			'method'     => 'POST',
+			'body'       => wp_json_encode( $this->get_body() ),
+			'timeout'    => apply_filters( 'aco_set_timeout', 10 ),
 		);
 	}
 }

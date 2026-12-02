@@ -53,7 +53,7 @@ class ACO_Request {
 	/**
 	 * The request environment.
 	 *
-	 * @var $environment
+	 * @var string $environment
 	 */
 	public $environment;
 
@@ -92,7 +92,7 @@ class ACO_Request {
 				'Content-Type' => 'application/json',
 			);
 		} else {
-			$token = aco_maybe_create_token();
+			$token = aco_maybe_create_token( null, $this->client_id );
 			if ( is_wp_error( $token ) ) {
 				wp_die( esc_html( $token ) );
 			}
@@ -101,6 +101,21 @@ class ACO_Request {
 				'Content-Type'  => 'application/json',
 			);
 		}
+	}
+
+	/**
+	 * Get the user agent to send with requests to Avarda.
+	 *
+	 * @return string
+	 */
+	public function get_user_agent() {
+		$wp_version     = get_bloginfo( 'version' );
+		$wp_url         = get_bloginfo( 'url' );
+		$wc_version     = WC()->version;
+		$plugin_version = AVARDA_CHECKOUT_VERSION;
+		$php_version    = phpversion();
+
+		return "WordPress/{$wp_version}; {$wp_url} - WooCommerce: {$wc_version} - Avarda Checkout: {$plugin_version} - PHP Version: {$php_version} - Krokedil";
 	}
 
 	/**
