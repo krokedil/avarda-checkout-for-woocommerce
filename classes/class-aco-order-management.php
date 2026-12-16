@@ -169,17 +169,42 @@ class ACO_Order_Management {
 			return;
 		}
 
+		// The balance before activating lets us tell if Avarda activated the purchase even when the request fails.
+		$activation_amount = $this->get_activation_amount( $order_id );
+		$balance_before    = $this->get_customer_balance( $purchase_id );
+
 		// TODO: Should we do different request if order is subscription?
 		// Activate order.
 		$avarda_order = ( $subscription ) ? ACO_WC()->api->request_activate_order( $order_id ) : ACO_WC()->api->request_activate_order( $order_id );
 
 		// Check if we were successful.
 		if ( is_wp_error( $avarda_order ) ) {
-			// If error save error message.
 			$code    = $avarda_order->get_error_code();
 			$message = $avarda_order->get_error_message();
-			$text    = __( 'Avarda API Error on Avarda activate order: ', 'avarda-checkout-for-woocommerce' ) . '%s %s';
-			$note    = sprintf( $text, $code, $message );
+
+			// A timeout can happen after Avarda has activated the purchase, so check the balance before setting On hold.
+			$balance_after = $this->get_customer_balance( $purchase_id );
+			if ( $this->is_activation_confirmed( $activation_amount, $balance_before, $balance_after ) ) {
+				$order->update_meta_data( '_avarda_reservation_activated', current_time( 'mysql' ) );
+				$order->save();
+				// Translators: 1: Error code. 2: Error message.
+				$text = __( 'Avarda reservation was successfully activated. The activate request returned an error (%1$s %2$s), but Avarda shows that the purchase was activated.', 'avarda-checkout-for-woocommerce' );
+				$order->add_order_note( sprintf( $text, $code, $message ) );
+				return;
+			}
+
+			// If error save error message.
+			$text = __( 'Avarda API Error on Avarda activate order: ', 'avarda-checkout-for-woocommerce' ) . '%s %s';
+			$note = sprintf( $text, $code, $message );
+
+			// Explain an insufficient balance, since it usually means the purchase is already activated in Avarda.
+			if ( null !== $balance_before && $balance_before + 0.01 < $activation_amount ) {
+				$currency = array( 'currency' => $order->get_currency() );
+				// Translators: 1: Remaining balance in Avarda. 2: Activation amount.
+				$text  = __( 'Avarda reports a remaining balance of %1$s, which is lower than the activation amount of %2$s. The purchase may already be activated in Avarda.', 'avarda-checkout-for-woocommerce' );
+				$note .= ' ' . sprintf( $text, wc_price( $balance_before, $currency ), wc_price( $activation_amount, $currency ) );
+			}
+
 			$order->update_status( 'on-hold', $note );
 			do_action( 'aco_om_failed', 'activate', $note, $order );
 		} else {
@@ -188,6 +213,48 @@ class ACO_Order_Management {
 			$order->save();
 			$order->add_order_note( __( 'Avarda reservation was successfully activated.', 'avarda-checkout-for-woocommerce' ) );
 		}
+	}
+
+	/**
+	 * Get the amount the activate request sends for the order.
+	 *
+	 * @param int|string $order_id The WooCommerce order id.
+	 * @return float
+	 */
+	private function get_activation_amount( $order_id ) {
+		$items = ACO_WC()->order_items->get_order_items( $order_id );
+		return round( array_sum( array_map( 'floatval', wp_list_pluck( $items, 'amount' ) ) ), 2 );
+	}
+
+	/**
+	 * Get the customer balance (amount left to activate) of a purchase from Avarda.
+	 *
+	 * @param string $purchase_id The Avarda purchase id.
+	 * @return float|null Null if the balance could not be retrieved.
+	 */
+	private function get_customer_balance( $purchase_id ) {
+		$avarda_payment = ACO_WC()->api->request_get_payment( $purchase_id, true );
+		if ( is_wp_error( $avarda_payment ) || ! isset( $avarda_payment['customerBalance'] ) || ! is_numeric( $avarda_payment['customerBalance'] ) ) {
+			return null;
+		}
+
+		return (float) $avarda_payment['customerBalance'];
+	}
+
+	/**
+	 * Check if the customer balance dropped by the activation amount, meaning Avarda activated the purchase.
+	 *
+	 * @param float      $activation_amount The amount sent in the activate request.
+	 * @param float|null $balance_before The customer balance before the activate request.
+	 * @param float|null $balance_after The customer balance after the activate request.
+	 * @return bool
+	 */
+	private function is_activation_confirmed( $activation_amount, $balance_before, $balance_after ) {
+		if ( null === $balance_before || null === $balance_after || $activation_amount <= 0 ) {
+			return false;
+		}
+
+		return ( $balance_before - $balance_after ) + 0.01 >= $activation_amount;
 	}
 
 	/**
