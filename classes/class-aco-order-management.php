@@ -222,8 +222,13 @@ class ACO_Order_Management {
 	 * @return float
 	 */
 	private function get_activation_amount( $order_id ) {
-		$items = ACO_WC()->order_items->get_order_items( $order_id );
-		return round( array_sum( array_map( 'floatval', wp_list_pluck( $items, 'amount' ) ) ), 2 );
+		$total = 0;
+		foreach ( ACO_WC()->order_items->get_order_items( $order_id ) as $item ) {
+			// The amount is per unit, so multiply by the quantity to get the line total.
+			$total += floatval( $item['amount'] ) * floatval( $item['quantity'] ?? 1 );
+		}
+
+		return round( $total, 2 );
 	}
 
 	/**
