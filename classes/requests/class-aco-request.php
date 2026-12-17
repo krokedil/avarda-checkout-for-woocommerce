@@ -125,7 +125,7 @@ class ACO_Request {
 	 */
 	public function set_environment() {
 		$live_environment = 'https://checkout-api.avarda.com';
-		$test_environment = 'https://stage.checkout-api.avarda.com';
+		$test_environment = 'https://checkout-api.stage.avarda.com';
 		$avarda_settings  = get_option( 'woocommerce_aco_settings' );
 
 		if ( 'no' === $avarda_settings['testmode'] ) {

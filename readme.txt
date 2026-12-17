@@ -2,13 +2,13 @@
 Contributors: krokedil, niklashogefjord
 Tags: ecommerce, e-commerce, woocommerce, avarda
 Requires at least: 5.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 WC requires at least: 5.6.0
-WC tested up to: 11.3.1
+WC tested up to: 11.3.2
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
-Stable tag: 1.17.13
+Stable tag: 1.17.14
 
 Avarda Checkout for WooCommerce is a plugin that extends WooCommerce, allowing you to take payments via Avarda.
 
@@ -31,6 +31,9 @@ More information on how to get started can be found in the [plugin documentation
 
 
 == CHANGELOG ==
+= 2026.12.17        - version 1.17.14 =
+* Fix               - Updated the Avarda test mode API URL.
+
 = 2026.12.02        - version 1.17.13 =
 * Tweak             - Requests to Avarda now include a User-Agent with the WordPress, WooCommerce, plugin and PHP versions.
 * Fix               - Resolved an issue where a paid order could lose its Avarda purchase ID if the customer returned to the checkout later, which blocked activation with "Missing Avarda purchase id".
